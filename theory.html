@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Theory | Integrational Rays Pathfinder</title>
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [["\\(", "\\)"]],
+          displayMath: [["\\[", "\\]"]]
+        },
+        svg: {
+          fontCache: "global"
+        }
+      };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark"></span>
+        <span>Integrational Rays Pathfinder</span>
+      </a>
+      <nav class="nav">
+        <a href="index.html">Simulation</a>
+        <a class="active" href="theory.html">Theory</a>
+      </nav>
+    </header>
+
+    <main class="theory-layout">
+      <aside class="toc">
+        <a href="#overview">Overview</a>
+        <a href="#field">Potential Field</a>
+        <a href="#integral">Ray Integral</a>
+        <a href="#optimization">Angular Optimization</a>
+        <a href="#calculus">Calculus</a>
+        <a href="#numerics">Numerics</a>
+        <a href="#stability">Stability</a>
+      </aside>
+
+      <article class="paper">
+        <header class="paper-hero">
+          <p class="eyebrow">Research note</p>
+          <h1>Line-integral navigation over attractive and repulsive Gaussian scalar fields</h1>
+          <p>
+            The algorithm models the world as a continuous scalar cost landscape, then evaluates
+            directional path quality by integrating that field along many candidate rays. The chosen
+            motion is the heading whose finite-horizon integral is minimal.
+          </p>
+        </header>
+
+        <section id="overview">
+          <h2>1. Conceptual Overview</h2>
+          <p>
+            Classical potential-field navigation evaluates a local force or gradient at the agent's
+            current point. Integrational ray navigation uses more lookahead: it asks what the agent
+            would experience if it moved along each candidate direction for a finite distance. This
+            turns instantaneous local sensing into a short-horizon variational decision.
+          </p>
+          <p>
+            Targets are encoded as negative wells, obstacles as positive hills. A good direction is
+            one that passes through low cumulative cost, which usually means it bends toward targets
+            while avoiding obstacle regions before contact.
+          </p>
+        </section>
+
+        <section id="field">
+          <h2>2. Scalar Potential Field</h2>
+          <p>
+            Let the workspace be \(\Omega \subset \mathbb{R}^2\). Each target or obstacle contributes a Gaussian radial basis
+            function:
+          </p>
+          <div class="math-card">\[ \phi_i(\mathbf{x}) = A_i \exp\!\left(-\frac{\|\mathbf{x}-\mathbf{c}_i\|^2}{2\sigma_i^2}\right) \]</div>
+          <p>
+            The complete field is a superposition:
+          </p>
+          <div class="math-card">\[ f(\mathbf{x})=\sum_{i=1}^{N} A_i \exp\!\left(-\frac{\|\mathbf{x}-\mathbf{c}_i\|^2}{2\sigma_i^2}\right) \]</div>
+          <p>
+            A target has Aᵢ &lt; 0, creating an attractive basin. An obstacle has Aᵢ &gt; 0, creating a
+            repulsive peak. The parameter σᵢ controls spatial influence: larger σᵢ makes a broader,
+            smoother feature; smaller σᵢ makes a sharper local feature.
+          </p>
+        </section>
+
+        <section id="integral">
+          <h2>3. Directional Line Integral</h2>
+          <p>
+            At position \(\mathbf{x}_0\), a unit ray direction is \(\hat{\mathbf{d}}_\theta=(\cos\theta,\sin\theta)\). The finite-horizon cost of
+            that heading is
+          </p>
+          <div class="math-card">\[ C(\theta)=\int_{0}^{L} f(\mathbf{x}_0+s\hat{\mathbf{d}}_\theta)\,ds \]</div>
+          <p>
+            This integral estimates the accumulated terrain quality over the ray length L. Negative
+            values indicate attraction-dominated routes; positive values indicate obstacle-dominated
+            routes. Because it integrates along the whole segment, it can detect a dangerous obstacle
+            ahead even when the local gradient at x₀ is still weak.
+          </p>
+        </section>
+
+        <section id="optimization">
+          <h2>4. Angular Optimization</h2>
+          <p>
+            The ideal continuous decision is
+          </p>
+          <div class="math-card">\[ \theta^{\star}=\underset{\theta\in[0,2\pi)}{\arg\min}\;C(\theta) \]</div>
+          <p>
+            In the simulation this is discretized into evenly spaced angles. For each candidate θⱼ,
+            the algorithm computes C(θⱼ), ranks the rays by integral value, and advances along the
+            smallest-cost direction:
+          </p>
+          <div class="math-card">\[ \mathbf{x}_{k+1}=\mathbf{x}_{k}+h\hat{\mathbf{d}}_{\theta^{\star}} \]</div>
+          <p>
+            Here h is the step size. A smaller h gives smoother motion and more stable interaction
+            with curved potential contours. A larger h makes progress faster but may skip narrow
+            features.
+          </p>
+        </section>
+
+        <section id="calculus">
+          <h2>5. Calculus of the Gaussian Field</h2>
+          <p>
+            The gradient of one Gaussian component is
+          </p>
+          <div class="math-card">\[ \nabla \phi_i(\mathbf{x})=\phi_i(\mathbf{x})\left(-\frac{\mathbf{x}-\mathbf{c}_i}{\sigma_i^2}\right) \]</div>
+          <p>
+            Therefore the full field gradient is
+          </p>
+          <div class="math-card">\[ \nabla f(\mathbf{x})=\sum_{i=1}^{N} A_i \exp\!\left(-\frac{\|\mathbf{x}-\mathbf{c}_i\|^2}{2\sigma_i^2}\right)\left(-\frac{\mathbf{x}-\mathbf{c}_i}{\sigma_i^2}\right) \]</div>
+          <p>
+            Gradient descent would move in direction \(-\nabla f(\mathbf{x})\). Integrational rays instead approximate
+            a finite-horizon objective. Differentiating the line integral with respect to θ gives
+          </p>
+          <div class="math-card">\[ \frac{dC}{d\theta}=\int_{0}^{L}\nabla f(\mathbf{x}_0+s\hat{\mathbf{d}}_\theta)\cdot s\hat{\mathbf{d}}_\theta^{\perp}\,ds \]</div>
+          <p>
+            where \(\hat{\mathbf{d}}_\theta^{\perp}=(-\sin\theta,\cos\theta)\). This derivative describes how the accumulated ray cost changes
+            when the ray rotates. The simulation uses angular sampling rather than solving dC/dθ=0,
+            which makes it robust and visually inspectable.
+          </p>
+        </section>
+
+        <section id="numerics">
+          <h2>6. Numerical Approximation</h2>
+          <p>
+            The line integral is approximated by a Riemann sum:
+          </p>
+          <div class="math-card">\[ C(\theta)\approx\sum_{n=0}^{\lfloor L/\Delta s\rfloor} f(\mathbf{x}_0+n\Delta s\,\hat{\mathbf{d}}_\theta)\Delta s \]</div>
+          <p>
+            Smaller Δs improves integral accuracy but increases computation. Smaller angular spacing
+            improves directional resolution but increases the number of rays. The live simulator
+            exposes both parameters so the numerical tradeoff is visible.
+          </p>
+        </section>
+
+        <section id="stability">
+          <h2>7. Stability, Local Minima, and Extensions</h2>
+          <p>
+            Potential-field planners can become trapped near symmetric equilibria or shallow basins.
+            Ray integration reduces some local traps by evaluating space ahead of the agent, but it
+            does not eliminate all global planning issues. Practical extensions include stochastic
+            angular perturbations, adaptive ray lengths, memory of visited regions, target-priority
+            weights, and hybrid graph search for long-range guarantees.
+          </p>
+          <p>
+            A more advanced version can also add anisotropic Gaussians, velocity constraints, moving
+            obstacles, energy penalties, curvature penalties, and continuous angular optimization.
+            The same mathematical structure remains: define a scalar objective over candidate
+            trajectories, approximate the integral, and select the motion with minimum accumulated
+            cost.
+          </p>
+        </section>
+      </article>
+    </main>
+  </body>
+</html>

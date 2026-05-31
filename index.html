@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Integrational Rays Pathfinder</title>
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [["\\(", "\\)"]],
+          displayMath: [["\\[", "\\]"]]
+        },
+        svg: {
+          fontCache: "global"
+        }
+      };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Integrational Rays Pathfinder home">
+        <span class="brand-mark"></span>
+        <span>Integrational Rays Pathfinder</span>
+      </a>
+      <nav class="nav">
+        <a class="active" href="index.html">Simulation</a>
+        <a href="theory.html">Theory</a>
+      </nav>
+    </header>
+
+    <main class="app-shell">
+      <section class="simulation-stage" aria-label="Interactive ray navigation simulation">
+        <div class="stage-head">
+          <div>
+            <p class="eyebrow">Ray integral navigation</p>
+            <h1>Adaptive potential-field pathfinding with live calculus.</h1>
+          </div>
+          <div class="status-pill" id="runStatus">Paused</div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="fieldCanvas" width="1120" height="840" aria-label="Simulation canvas"></canvas>
+          <div class="legend">
+            <span><i class="legend-agent"></i>Agent</span>
+            <span><i class="legend-target"></i>Target basin</span>
+            <span><i class="legend-obstacle"></i>Obstacle peak</span>
+            <span><i class="legend-ray"></i>Chosen ray</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="control-panel" aria-label="Simulation controls">
+        <section class="panel-section transport">
+          <button id="startBtn" class="primary-btn" type="button">Start</button>
+          <button id="stopBtn" type="button">Stop</button>
+          <button id="resumeBtn" type="button">Resume</button>
+          <button id="stepBtn" type="button">Step</button>
+        </section>
+
+        <section class="panel-section">
+          <h2>Placement</h2>
+          <div class="segmented" role="group" aria-label="Placement tool">
+            <button class="active" data-mode="agent" type="button">Agent</button>
+            <button data-mode="target" type="button">Target</button>
+            <button data-mode="obstacle" type="button">Obstacle</button>
+            <button data-mode="erase" type="button">Erase</button>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <h2>Ray Model</h2>
+          <label>
+            Step size
+            <input id="stepSize" type="range" min="0.08" max="0.9" step="0.02" value="0.34">
+            <output id="stepSizeValue">0.34</output>
+          </label>
+          <label>
+            <span class="label-row">
+              Ray length
+              <span class="auto-toggle">
+                <input id="autoRayLength" type="checkbox">
+                <span>Auto</span>
+              </span>
+            </span>
+            <input id="rayLength" type="range" min="0.1" max="28.3" step="0.1" value="4.8">
+            <output id="rayLengthValue">4.8</output>
+          </label>
+          <label>
+            Ray spacing
+            <input id="raySpacing" type="range" min="2" max="18" step="1" value="6">
+            <output id="raySpacingValue">6 deg</output>
+          </label>
+          <label>
+            Integration step
+            <input id="ds" type="range" min="0.05" max="0.35" step="0.01" value="0.12">
+            <output id="dsValue">0.12</output>
+          </label>
+        </section>
+
+        <section class="panel-section">
+          <h2>Field Objects</h2>
+          <div class="object-actions">
+            <button id="clearObstacles" type="button">Clear Obstacles</button>
+            <button id="clearTargets" type="button">Clear Targets</button>
+            <button id="resetBtn" type="button">Reset Scene</button>
+          </div>
+          <div id="objectList" class="object-list"></div>
+        </section>
+
+        <section class="panel-section math-readout">
+          <h2>Live Mathematics</h2>
+          <div class="formula-block">
+            <span>\[ f(\mathbf{x})=\sum_i A_i \exp\!\left(-\frac{\|\mathbf{x}-\mathbf{c}_i\|^2}{2\sigma_i^2}\right) \]</span>
+            <span>\[ C(\theta)=\int_0^L f(\mathbf{x}_0+s\hat{\mathbf{d}}_\theta)\,ds \]</span>
+            <span>\[ \theta^{\star}=\underset{\theta\in[0,2\pi)}{\arg\min}\;C(\theta) \]</span>
+            <span id="liveStepEquation">\[ \mathbf{x}_{k+1}=\mathbf{x}_k+h\hat{\mathbf{d}}_{\theta^{\star}} \]</span>
+          </div>
+          <dl class="metrics">
+            <div><dt>Position</dt><dd id="posMetric">(-8.00, 6.00)</dd></div>
+            <div><dt>Best θ</dt><dd id="thetaMetric">0.0 deg</dd></div>
+            <div><dt>Integral C(θ⋆)</dt><dd id="costMetric">0.000</dd></div>
+            <div><dt>Auto ray trend</dt><dd id="autoMetric">Manual</dd></div>
+            <div><dt>Gradient estimate</dt><dd id="gradMetric">(0.000, 0.000)</dd></div>
+            <div><dt>Potential f(x)</dt><dd id="fieldMetric">0.000</dd></div>
+            <div><dt>Iteration</dt><dd id="iterMetric">0</dd></div>
+          </dl>
+        </section>
+      </aside>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
